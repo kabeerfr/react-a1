@@ -1,0 +1,387 @@
+todo app 
+
+
+
+
+import { useState, useEffect } from "react";
+
+function App() {
+
+  // Get saved tasks from localStorage
+  const [todos, setTodos] = useState(() => {
+    const savedTodos = localStorage.getItem("todos");
+    return savedTodos ? JSON.parse(savedTodos) : [];
+  });
+
+  const [task, setTask] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  // Save tasks whenever todos change
+  useEffect(() => {
+    localStorage.setItem("todos", JSON.stringify(todos));
+  }, [todos]);
+
+  // Add task
+  const addTodo = () => {
+    if (task.trim() === "") return;
+
+    const newTodo = {
+      id: Date.now(),
+      text: task,
+      completed: false
+    };
+
+    setTodos([...todos, newTodo]);
+    setTask("");
+  };
+
+  // Delete task
+  const deleteTodo = (id) => {
+    setTodos(todos.filter((todo) => todo.id !== id));
+  };
+
+  // Complete task
+  const toggleTodo = (id) => {
+    setTodos(
+      todos.map((todo) =>
+        todo.id === id
+          ? { ...todo, completed: !todo.completed }
+          : todo
+      )
+    );
+  };
+
+  // Search and filter tasks
+  const filteredTodos = todos.filter((todo) => {
+
+    const matchesSearch = todo.text
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    const matchesFilter =
+      filter === "all" ||
+      (filter === "pending" && !todo.completed) ||
+      (filter === "completed" && todo.completed);
+
+    return matchesSearch && matchesFilter;
+  });
+
+  // Counters
+  const completedCount = todos.filter(
+    (todo) => todo.completed
+  ).length;
+
+  const pendingCount = todos.length - completedCount;
+
+  // UI
+  return (
+
+    <div style={styles.container}>
+
+      <h1 style={styles.heading}>My Todo App</h1>
+
+      <p style={styles.subtitle}>
+        Manage your daily tasks easily
+      </p>
+
+      {/* Statistics */}
+
+      <div style={styles.stats}>
+
+        <div style={styles.statCard}>
+          <h2>{todos.length}</h2>
+          <p>Total Tasks</p>
+        </div>
+
+        <div style={styles.statCard}>
+          <h2>{pendingCount}</h2>
+          <p>Pending</p>
+        </div>
+
+        <div style={styles.statCard}>
+          <h2>{completedCount}</h2>
+          <p>Completed</p>
+        </div>
+
+      </div>
+
+      {/* Add Task */}
+
+      <div style={styles.inputSection}>
+
+        <input
+          type="text"
+          placeholder="Enter your task..."
+          value={task}
+          onChange={(e) => setTask(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") addTodo();
+          }}
+          style={styles.input}
+        />
+
+        <button
+          onClick={addTodo}
+          style={styles.addButton}
+        >
+          Add Task
+        </button>
+
+      </div>
+
+      {/* Search */}
+
+      <input
+        type="text"
+        placeholder="Search tasks..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        style={styles.searchInput}
+      />
+
+      {/* Filters */}
+
+      <div style={styles.filterSection}>
+
+        {["all", "pending", "completed"].map((item) => (
+
+          <button
+            key={item}
+            onClick={() => setFilter(item)}
+            style={{
+              ...styles.filterButton,
+              backgroundColor:
+                filter === item ? "#2563eb" : "#ffffff",
+              color:
+                filter === item ? "#ffffff" : "#2563eb"
+            }}
+          >
+            {item.charAt(0).toUpperCase() + item.slice(1)}
+          </button>
+
+        ))}
+
+      </div>
+
+      {/* Todo List */}
+
+      <div style={styles.todoList}>
+
+        {filteredTodos.length === 0 ? (
+
+          <p style={styles.empty}>
+            No tasks found!
+          </p>
+
+        ) : (
+
+          filteredTodos.map((todo) => (
+
+            <div key={todo.id} style={styles.todoItem}>
+
+              <div style={styles.taskContent}>
+
+                <input
+                  type="checkbox"
+                  checked={todo.completed}
+                  onChange={() => toggleTodo(todo.id)}
+                />
+
+                <span
+                  style={{
+                    ...styles.taskText,
+                    textDecoration: todo.completed
+                      ? "line-through"
+                      : "none",
+                    color: todo.completed ? "gray" : "#222"
+                  }}
+                >
+                  {todo.text}
+                </span>
+
+              </div>
+
+              <button
+                onClick={() => deleteTodo(todo.id)}
+                style={styles.deleteButton}
+              >
+                Delete
+              </button>
+
+            </div>
+
+          ))
+
+        )}
+
+      </div>
+
+      {/* Clear All */}
+
+      {todos.length > 0 && (
+
+        <button
+          onClick={() => {
+            if (window.confirm("Delete all tasks?")) {
+              setTodos([]);
+            }
+          }}
+          style={styles.clearButton}
+        >
+          Clear All Tasks
+        </button>
+
+      )}
+
+    </div>
+  );
+}
+
+
+// ALL CSS IN SAME FILE
+
+const styles = {
+
+  container: {
+    maxWidth: "650px",
+    margin: "40px auto",
+    padding: "25px",
+    backgroundColor: "#ffffff",
+    borderRadius: "15px",
+    boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+    fontFamily: "Arial, sans-serif"
+  },
+
+  heading: {
+    textAlign: "center",
+    color: "#2563eb",
+    fontSize: "32px"
+  },
+
+  subtitle: {
+    textAlign: "center",
+    color: "gray",
+    marginBottom: "25px"
+  },
+
+  stats: {
+    display: "grid",
+    gridTemplateColumns: "repeat(3, 1fr)",
+    gap: "10px",
+    marginBottom: "25px"
+  },
+
+  statCard: {
+    backgroundColor: "#eff6ff",
+    textAlign: "center",
+    padding: "15px 5px",
+    borderRadius: "10px",
+    color: "#2563eb"
+  },
+
+  inputSection: {
+    display: "flex",
+    gap: "10px",
+    marginBottom: "15px"
+  },
+
+  input: {
+    flex: 1,
+    minWidth: 0,
+    padding: "13px",
+    border: "1px solid #ccc",
+    borderRadius: "7px",
+    fontSize: "15px"
+  },
+
+  addButton: {
+    backgroundColor: "#2563eb",
+    color: "white",
+    border: "none",
+    borderRadius: "7px",
+    padding: "12px 16px",
+    cursor: "pointer"
+  },
+
+  searchInput: {
+    width: "100%",
+    padding: "13px",
+    border: "1px solid #ccc",
+    borderRadius: "7px",
+    boxSizing: "border-box",
+    fontSize: "15px"
+  },
+
+  filterSection: {
+    display: "flex",
+    justifyContent: "center",
+    gap: "10px",
+    margin: "20px 0"
+  },
+
+  filterButton: {
+    padding: "10px 16px",
+    border: "1px solid #2563eb",
+    borderRadius: "7px",
+    cursor: "pointer"
+  },
+
+  todoList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px"
+  },
+
+  todoItem: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "10px",
+    padding: "15px",
+    backgroundColor: "#f3f4f6",
+    borderRadius: "8px"
+  },
+
+  taskContent: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    minWidth: 0
+  },
+
+  taskText: {
+    overflowWrap: "anywhere"
+  },
+
+  deleteButton: {
+    backgroundColor: "#dc2626",
+    color: "white",
+    border: "none",
+    padding: "9px 12px",
+    borderRadius: "5px",
+    cursor: "pointer"
+  },
+
+  empty: {
+    textAlign: "center",
+    padding: "25px",
+    color: "gray"
+  },
+
+  clearButton: {
+    width: "100%",
+    marginTop: "20px",
+    padding: "12px",
+    backgroundColor: "#dc2626",
+    color: "white",
+    border: "none",
+    borderRadius: "7px",
+    cursor: "pointer"
+  }
+
+};
+
+export default App;
+
+
